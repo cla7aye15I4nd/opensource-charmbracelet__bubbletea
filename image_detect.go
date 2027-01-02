@@ -98,8 +98,8 @@ func (p *Program) startImageQuery(answer bool) {
 		return
 	case imageQueryDone:
 		if answer {
-			msg := q.support()
-			go p.Send(msg)
+			ctx, msg := p.ctx, q.support()
+			go p.send(ctx, msg)
 		}
 		return
 	}
@@ -112,7 +112,8 @@ func (p *Program) startImageQuery(answer bool) {
 		// Asking tmux starts a process, which the event loop doesn't wait
 		// for.
 		q.probing = true
-		go func() { p.Send(imagePassthroughMsg{allowed: p.passthrough()}) }()
+		ctx := p.ctx
+		go func() { p.send(ctx, imagePassthroughMsg{allowed: p.passthrough()}) }()
 		return
 	}
 	p.sendImageQueries(false)
@@ -161,8 +162,9 @@ func (p *Program) sendImageQueries(passthrough bool) {
 	seq.WriteString(ansi.RequestPrimaryDeviceAttributes)
 	q.da1Ahead = max(p.da1Pending.Load(), 0) + max(p.da1Owed.Load(), 0)
 	p.executeQuery(seq.String())
+	ctx := p.ctx
 	q.timer = time.AfterFunc(imageQueryTimeout, func() {
-		p.Send(imageQueryTimeoutMsg{})
+		p.send(ctx, imageQueryTimeoutMsg{})
 	})
 }
 
@@ -383,7 +385,8 @@ func (p *Program) updateImageCaps() {
 	}
 	if msg != q.sent {
 		q.sent = msg
-		go p.Send(msg)
+		ctx := p.ctx
+		go p.send(ctx, msg)
 	}
 }
 
