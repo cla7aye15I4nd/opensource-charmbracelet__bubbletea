@@ -1457,7 +1457,7 @@ func (p *Program) Run() (returnModel Model, returnErr error) {
 	// Init the input reader and initial model.
 	model := p.initialModel
 	if p.input != nil {
-		if err := p.initInputReader(false); err != nil {
+		if err := p.initInputReader(); err != nil {
 			_ = p.restoreTerminalState()
 			return model, err
 		}
@@ -1850,6 +1850,17 @@ func (p *Program) ignoringSignals() bool {
 // terminal to the former state when the program was running, and repaints.
 // Use it to reinitialize a Program after running ReleaseTerminal.
 func (p *Program) RestoreTerminal() error {
+	if p.renderer == nil {
+		return nil // the program hasn't run yet
+	}
+	if p.rendererRunning.Load() {
+		// The program has the terminal already, but something else may have
+		// changed it. Let go of it first, to start over.
+		if err := p.releaseTerminal(false); err != nil {
+			return err
+		}
+	}
+
 	p.terminalReleased.Store(false)
 	p.terminalLent.Store(false)
 
@@ -1857,7 +1868,7 @@ func (p *Program) RestoreTerminal() error {
 		return err
 	}
 	if p.input != nil {
-		if err := p.initInputReader(false); err != nil {
+		if err := p.initInputReader(); err != nil {
 			return err
 		}
 	}

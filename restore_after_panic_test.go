@@ -38,9 +38,15 @@ func (stuckModel) View() View {
 
 // waitForOutput waits until out has s and reports whether it does.
 func waitForOutput(out *safeBuffer, s string) bool {
+	return waitForOutputSince(out, 0, s)
+}
+
+// waitForOutputSince is [waitForOutput] for what was written after the first
+// n bytes.
+func waitForOutputSince(out *safeBuffer, n int, s string) bool {
 	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {
-		if strings.Contains(out.since(0), s) {
+		if strings.Contains(out.since(n), s) {
 			return true
 		}
 		time.Sleep(5 * time.Millisecond)

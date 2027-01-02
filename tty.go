@@ -100,12 +100,7 @@ func neverBlocks(r io.Reader) bool {
 }
 
 // initInputReader (re)commences reading inputs.
-func (p *Program) initInputReader(cancel bool) error {
-	if cancel && p.cancelReader != nil {
-		p.cancelReader.Cancel()
-		p.waitForReadLoop()
-	}
-
+func (p *Program) initInputReader() error {
 	// Close the reader we are about to replace, otherwise its resources (e.g.
 	// the epoll file descriptor on Linux) leak on every ReleaseTerminal and
 	// RestoreTerminal cycle. Only close it once its read loop has exited: if

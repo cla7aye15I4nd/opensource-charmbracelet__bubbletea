@@ -117,7 +117,7 @@ func TestShutdownClosesInputOnce(t *testing.T) {
 	}
 
 	// The next run starts a new reader in place of the closed one.
-	if err := p.initInputReader(false); err != nil {
+	if err := p.initInputReader(); err != nil {
 		t.Fatal(err)
 	}
 	if r.closes != 1 {
