@@ -393,10 +393,6 @@ func (s *cursedRenderer) flushLocked(closing bool) (bool, error) {
 
 	view := s.view
 	frameArea := uv.Rect(0, 0, s.width, s.height)
-	if len(view.Content) == 0 && len(view.Images) == 0 {
-		// If the component is nil, we should clear the screen buffer.
-		frameArea.Max.Y = 0
-	}
 
 	content := uv.NewStyledString(view.Content)
 	if !view.AltScreen {
@@ -497,16 +493,16 @@ func (s *cursedRenderer) flushLocked(closing bool) (bool, error) {
 	cells := &untrackedCells{s.cellbuf.Buffer, s.cellbuf.Method}
 	if checked && s.checked && !resized && len(rows) == len(s.rows) && len(rows) <= s.cellbuf.Height() {
 		w := s.cellbuf.Width()
-		for y, row := range rows {
-			if row != s.rows[y] || imageCellRows[y] {
+		for y := range s.cellbuf.Height() {
+			var row string
+			changed := imageCellRows[y]
+			if y < len(rows) {
+				row = rows[y]
+				changed = changed || row != s.rows[y]
+			}
+			if changed {
 				s.cellbuf.TouchLine(0, y, w)
 				uv.NewStyledString(row).Draw(cells, uv.Rect(0, y, w, 1))
-			}
-		}
-		for y := range imageCellRows {
-			if y >= len(rows) && y < s.cellbuf.Height() {
-				s.cellbuf.TouchLine(0, y, w)
-				uv.NewStyledString("").Draw(cells, uv.Rect(0, y, w, 1))
 			}
 		}
 	} else {
